@@ -168,8 +168,8 @@ Target: 4-6 weeks after v0.1.0
 - **Install Link**: `vscode:extension/pohlang.pohlang-hub`
 
 ### Repositories
-- **PohLang**: https://github.com/AlhaqGH/PohLang
-- **PLHub**: https://github.com/AlhaqGH/PLHub
+- **PohLang**: https://github.com/pohlang/Pohlang
+- **PLHub**: https://github.com/pohlang/pl-hub
 - **Extension Issues**: https://github.com/pohlang/pohlang-hub/issues
 
 ### Community

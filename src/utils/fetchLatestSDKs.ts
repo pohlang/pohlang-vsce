@@ -3,12 +3,20 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import * as https from 'https';
+import { execFile } from 'child_process';
 import { pipeline } from 'stream';
 import { promisify } from 'util';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const extract = require('extract-zip') as (zipPath: string, opts: { dir: string }) => Promise<void>;
 
 const streamPipeline = promisify(pipeline);
+const execFileAsync = promisify(execFile);
+
+function archiveSuffix(name: string): string {
+    if (name.endsWith('.tar.gz')) return '.tar.gz';
+    if (name.endsWith('.tgz')) return '.tgz';
+    return path.extname(name) || '.zip';
+}
 
 export interface SDKVersions {
     pohlang?: { tag: string; version: string; asset?: string };
@@ -27,8 +35,8 @@ interface RepoSpec {
     repo: string;
 }
 
-const DEFAULT_POHLANG_REPO: RepoSpec = { owner: 'AlhaqGH', repo: 'PohLang' };
-const DEFAULT_PLHUB_REPO: RepoSpec = { owner: 'AlhaqGH', repo: 'PLHub' };
+const DEFAULT_POHLANG_REPO: RepoSpec = { owner: 'pohlang', repo: 'Pohlang' };
+const DEFAULT_PLHUB_REPO: RepoSpec = { owner: 'pohlang', repo: 'pl-hub' };
 
 function getConfig() {
     const cfg = vscode.workspace.getConfiguration('pohlangHub');
@@ -143,10 +151,14 @@ function pickAsset(info: ReleaseInfo, pattern?: RegExp): { name: string; url: st
     return undefined;
 }
 
-async function safeExtract(zipPath: string, destDir: string): Promise<void> {
+async function safeExtract(archivePath: string, destDir: string): Promise<void> {
     const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'pohlang-extract-'));
     try {
-        await extract(zipPath, { dir: tmpDir });
+        if (archivePath.endsWith('.tar.gz') || archivePath.endsWith('.tgz')) {
+            await execFileAsync('tar', ['-xzf', archivePath, '-C', tmpDir]);
+        } else {
+            await extract(archivePath, { dir: tmpDir });
+        }
         // Basic validation: ensure directory has something
         const entries = await fs.promises.readdir(tmpDir);
         if (!entries || entries.length === 0) throw new Error('Archive appears empty.');
@@ -163,7 +175,7 @@ async function safeExtract(zipPath: string, destDir: string): Promise<void> {
     } finally {
         // Cleanup
         try { await fs.promises.rm(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
-        try { await fs.promises.rm(zipPath, { force: true }); } catch { /* ignore */ }
+        try { await fs.promises.rm(archivePath, { force: true }); } catch { /* ignore */ }
     }
 }
 
@@ -216,14 +228,14 @@ export async function fetchLatestSDKs(context: vscode.ExtensionContext, opts?: {
     const pohlangRel = await getRelease(pohlangRepo, tagOverride);
     const pohlangAsset = pickAsset(pohlangRel, assetPattern);
     if (!pohlangAsset) throw new Error('Could not find suitable PohLang asset to download.');
-    const pohZip = path.join(os.tmpdir(), `pohlang-${Date.now()}.zip`);
+    const pohArchive = path.join(os.tmpdir(), `pohlang-${Date.now()}${archiveSuffix(pohlangAsset.name)}`);
     output.appendLine(`Downloading PohLang: ${pohlangRel.tag_name} / ${pohlangAsset.name}`);
-    await downloadFile(pohlangAsset.url, pohZip);
+    await downloadFile(pohlangAsset.url, pohArchive);
 
     // Extract PohLang into bin/pohlang-dist
     const pohDest = path.join(binDir, 'pohlang-dist');
     await fs.promises.rm(pohDest, { recursive: true, force: true });
-    await safeExtract(pohZip, pohDest);
+    await safeExtract(pohArchive, pohDest);
 
     // Find binary and link/copy to bin/pohlang(.exe)
     const binNames = process.platform === 'win32' ? ['pohlang.exe'] : ['pohlang', 'pohlang.sh'];
@@ -242,14 +254,14 @@ export async function fetchLatestSDKs(context: vscode.ExtensionContext, opts?: {
     const plhubRel = await getRelease(plhubRepo, tagOverride);
     const plhubAsset = pickAsset(plhubRel, assetPattern);
     if (!plhubAsset) throw new Error('Could not find suitable PL-Hub asset to download.');
-    const plZip = path.join(os.tmpdir(), `plhub-${Date.now()}.zip`);
+    const plArchive = path.join(os.tmpdir(), `plhub-${Date.now()}${archiveSuffix(plhubAsset.name)}`);
     output.appendLine(`Downloading PL-Hub: ${plhubRel.tag_name} / ${plhubAsset.name}`);
-    await downloadFile(plhubAsset.url, plZip);
+    await downloadFile(plhubAsset.url, plArchive);
 
     // Extract PLHub into bin/plhub-sdk
     const plDest = path.join(binDir, 'plhub-sdk');
     await fs.promises.rm(plDest, { recursive: true, force: true });
-    await safeExtract(plZip, plDest);
+    await safeExtract(plArchive, plDest);
 
     const versions: SDKVersions = {
         pohlang: { tag: pohlangRel.tag_name, version: pohlangRel.name || pohlangRel.tag_name, asset: pohlangAsset.name },

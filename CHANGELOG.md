@@ -3,6 +3,11 @@
 All notable changes to the PohLang VS Code extension will be documented in this file.
 
 
+## [0.0.1] - 2026-12-30
+
+- Renumbered the extension to 0.0.1 pre-alpha.
+- Marked the extension paused. The Marketplace listing is no longer available.
+
 ## [0.6.6] - 2025-10-23
 
 ### Changed - Runtime v0.6.6 Support

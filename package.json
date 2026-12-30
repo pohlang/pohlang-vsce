@@ -1,8 +1,8 @@
 {
   "name": "pohlang",
   "displayName": "PohLang Language Support",
-  "description": "PohLang v0.6.0 language support: syntax highlighting, IntelliSense, snippets, and code completion (requires PLHub extension for code execution)",
-  "version": "0.6.6",
+  "description": "PohLang 0.0.1 pre-alpha language support. The project is paused.",
+  "version": "0.0.1",
   "publisher": "pohlang",
   "license": "MIT",
   "icon": "images/POHLANG.png",

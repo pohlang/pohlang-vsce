@@ -112,7 +112,7 @@ End Program
 
 ## Links
 - **Install**: https://marketplace.visualstudio.com/items?itemName=pohlang.pohlang-hub
-- **GitHub**: https://github.com/AlhaqGH/PohLang
+- **GitHub**: https://github.com/pohlang/Pohlang
 
 Feedback welcome! 🙏
 ```
